@@ -5,6 +5,8 @@ using CSSharpUtils.Extensions;
 using hvhgg_essentials.Features;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using System.Net.Http.Headers;
+using System.Text.Json;
 
 namespace hvhgg_essentials;
 
@@ -15,6 +17,19 @@ public class Plugin : BasePlugin, IPluginConfig<Cs2EssentialsConfig>
     public override string ModuleAuthor => "RezTop";
     public override string ModuleDescription => "Основные функции для CS2 сервера RezTop";
     public Cs2EssentialsConfig Config { get; set; } = new();
+
+    private static readonly HttpClient UpdateHttpClient = CreateUpdateHttpClient();
+
+    private static HttpClient CreateUpdateHttpClient()
+    {
+        var client = new HttpClient
+        {
+            Timeout = TimeSpan.FromSeconds(5)
+        };
+        client.DefaultRequestHeaders.UserAgent.ParseAdd("RezEssentials-UpdateChecker/1.0");
+        client.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/vnd.github+json"));
+        return client;
+    }
     
     private ServiceProvider? _serviceProvider;
     
@@ -71,6 +86,9 @@ public class Plugin : BasePlugin, IPluginConfig<Cs2EssentialsConfig>
         UseTeleport();
         
         Console.WriteLine("[RezTop] Загрузка Reztop-essentials завершена");
+
+        // Проверка релиза выполняется в фоне и не задерживает загрузку плагина.
+        _ = CheckForUpdatesAsync();
     }
 
 
@@ -152,6 +170,58 @@ public class Plugin : BasePlugin, IPluginConfig<Cs2EssentialsConfig>
         Console.WriteLine("[RezTop] Обработчики ограничения оружия зарегистрированы");
     }
     
+    private async Task CheckForUpdatesAsync()
+    {
+        const string releaseApiUrl = "https://api.github.com/repos/JekProGamer/RezEssentials/releases/latest";
+
+        try
+        {
+            using var response = await UpdateHttpClient.GetAsync(releaseApiUrl).ConfigureAwait(false);
+            response.EnsureSuccessStatusCode();
+
+            await using var stream = await response.Content.ReadAsStreamAsync().ConfigureAwait(false);
+            using var release = await JsonDocument.ParseAsync(stream).ConfigureAwait(false);
+
+            if (!release.RootElement.TryGetProperty("tag_name", out var tagElement))
+                return;
+
+            var latestTag = tagElement.GetString()?.Trim();
+            if (string.IsNullOrWhiteSpace(latestTag))
+                return;
+
+            var latestVersionText = latestTag.TrimStart('v', 'V');
+            if (!Version.TryParse(ModuleVersion, out var currentVersion) ||
+                !Version.TryParse(latestVersionText, out var latestVersion))
+            {
+                Console.WriteLine($"[RezTop] Не удалось сравнить версии плагина: текущая {ModuleVersion}, последняя {latestTag}");
+                return;
+            }
+
+            if (latestVersion <= currentVersion)
+            {
+                Console.WriteLine($"[RezTop] Reztop-essentials обновлён до последней версии ({ModuleVersion})");
+                return;
+            }
+
+            var releaseUrl = release.RootElement.TryGetProperty("html_url", out var urlElement)
+                ? urlElement.GetString()
+                : null;
+
+            Console.WriteLine("==================================================");
+            Console.WriteLine("[RezTop] ДОСТУПНО ОБНОВЛЕНИЕ Reztop-essentials!");
+            Console.WriteLine($"[RezTop] Установленная версия: {ModuleVersion}");
+            Console.WriteLine($"[RezTop] Последняя версия: {latestVersion}");
+            Console.WriteLine($"[RezTop] Скачать: {releaseUrl ?? "https://github.com/JekProGamer/RezEssentials/releases/latest"}");
+            Console.WriteLine("[RezTop] Обновление не устанавливается автоматически.");
+            Console.WriteLine("==================================================");
+        }
+        catch (Exception ex)
+        {
+            // Недоступность GitHub не должна влиять на работу игровых функций.
+            Console.WriteLine($"[RezTop] Не удалось проверить обновление Reztop-essentials: {ex.Message}");
+        }
+    }
+
     public override void Unload(bool hotReload)
     {
         if (_serviceProvider is null)
