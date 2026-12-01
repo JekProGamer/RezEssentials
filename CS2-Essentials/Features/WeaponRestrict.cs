@@ -43,21 +43,17 @@ public class WeaponRestrict
         var econItemView = hook.GetParam<CEconItemView>(1);
         var acquireMethod = hook.GetParam<AcquireMethod>(2);
 
-        // find weapon name from item definition index
         var itemDefIndex = econItemView.ItemDefinitionIndex;
         var item = _weaponPrices.FirstOrDefault(kv => (ushort)kv.Value.Item1 == itemDefIndex).Key;
 
-        // not a weapon we want to restrict
         if (item == null)
             return HookResult.Continue;
 
         var player = itemServices.Pawn.Value.Controller.Value!.As<CCSPlayerController>();
 
-        // not a player
         if (!player.IsPlayer())
             return HookResult.Continue;
 
-        // player has bypass permission
         if (hvh_bypass_weapon_restrict_flag.Value != "" &&
             hvh_bypass_weapon_restrict_flag.Value.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
                 .Any(flag => AdminManager.PlayerHasPermissions(player, flag)))
@@ -67,11 +63,9 @@ public class WeaponRestrict
         var allowedWeapons = GetAllowedWeaponCount(item);
         var willExceedLimits = allowedWeapons != -1 && weaponsInTeam + 1 > allowedWeapons;
 
-        // not exceeding limits
         if (!willExceedLimits)
             return HookResult.Continue;
 
-        // skip warning if we already warned this player in the last 10 seconds
         if (!_lastWeaponRestrictPrint.TryGetValue(player.Pawn.Index, out var lastPrintTime) ||
             lastPrintTime + 10 <= Server.CurrentTime)
         {
@@ -105,7 +99,7 @@ public class WeaponRestrict
                 continue;
 
             var pawnHandle = player.PlayerPawn;
-            if (pawnHandle == null || !pawnHandle.IsValid)
+            if (!pawnHandle.IsValid)
                 continue;
 
             var pawn = pawnHandle.Value;
@@ -122,7 +116,7 @@ public class WeaponRestrict
 
             foreach (var weaponHandle in weapons)
             {
-                if (weaponHandle == null || !weaponHandle.IsValid)
+                if (!weaponHandle.IsValid)
                     continue;
 
                 var weaponEntity = weaponHandle.Value;
