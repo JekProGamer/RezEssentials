@@ -1,6 +1,7 @@
 ﻿using CounterStrikeSharp.API.Core;
 using CounterStrikeSharp.API.Modules.Memory;
 using CounterStrikeSharp.API.Modules.Memory.DynamicFunctions;
+using CounterStrikeSharp.API.Modules.Commands;
 using CSSharpUtils.Extensions;
 using hvhgg_essentials.Features;
 using Microsoft.Extensions.DependencyInjection;
@@ -32,6 +33,7 @@ public class Plugin : BasePlugin, IPluginConfig<Cs2EssentialsConfig>
     }
     
     private ServiceProvider? _serviceProvider;
+    private readonly List<string> _blockedPurchaseCommands = new();
     
     public required MemoryFunctionVoid<CCSPlayer_MovementServices, IntPtr> RunCommand;
 
@@ -78,6 +80,7 @@ public class Plugin : BasePlugin, IPluginConfig<Cs2EssentialsConfig>
         
         // register features
         UseWeaponRestrict();
+        UseWeaponPurchaseBlocker();
         UseRapidFireRestrict();
         UseFriendlyFireRestrict();
         UseRageQuit();
@@ -169,6 +172,33 @@ public class Plugin : BasePlugin, IPluginConfig<Cs2EssentialsConfig>
         
         Console.WriteLine("[RezTop] Обработчики ограничения оружия зарегистрированы");
     }
+
+    private HookResult BlockWeaponPurchaseCommand(CCSPlayerController? player, CommandInfo commandInfo)
+    {
+        return HookResult.Handled;
+    }
+
+    private void UseWeaponPurchaseBlocker()
+    {
+        // Команды стандартной закупки, меню покупки, автозакупки и патронов.
+        string[] commands =
+        {
+            "buy",
+            "buymenu",
+            "autobuy",
+            "rebuy",
+            "buyammo1",
+            "buyammo2"
+        };
+
+        foreach (var command in commands)
+        {
+            AddCommandListener(command, BlockWeaponPurchaseCommand, HookMode.Pre);
+            _blockedPurchaseCommands.Add(command);
+        }
+
+        Console.WriteLine("[RezTop] Штатная закупка оружия полностью отключена");
+    }
     
     private async Task CheckForUpdatesAsync()
     {
@@ -236,6 +266,10 @@ public class Plugin : BasePlugin, IPluginConfig<Cs2EssentialsConfig>
         
         var weaponRestrict = _serviceProvider.GetRequiredService<WeaponRestrict>();
         VirtualFunctions.CCSPlayer_ItemServices_CanAcquireFunc.Unhook(weaponRestrict.OnWeaponCanAcquire, HookMode.Pre);
+
+        foreach (var command in _blockedPurchaseCommands)
+            RemoveCommandListener(command, BlockWeaponPurchaseCommand, HookMode.Pre);
+        _blockedPurchaseCommands.Clear();
         
         var teleportFix = _serviceProvider.GetRequiredService<TeleportFix>();
         RunCommand.Unhook(teleportFix.RunCommand, HookMode.Pre);
