@@ -36,7 +36,7 @@ public class WeaponRestrict
         hvh_restrict_auto.Value = _plugin.Config.AllowedAutoSniperCount;
         hvh_bypass_weapon_restrict_flag.Value = _plugin.Config.WeaponRestrictBypassFlags;
     }
-    
+
     public HookResult OnWeaponCanAcquire(DynamicHook hook)
     {
         var itemServices = hook.GetParam<CCSPlayer_ItemServices>(0);
@@ -82,7 +82,7 @@ public class WeaponRestrict
         hook.SetReturn(acquireMethod == AcquireMethod.PickUp ? AcquireResult.InvalidItem : AcquireResult.AlreadyOwned);
         return HookResult.Stop;
     }
-    
+
     private int GetAllowedWeaponCount(string item)
     {
         return item switch
@@ -96,19 +96,51 @@ public class WeaponRestrict
 
     private int GetWeaponCountInTeam(string item, CsTeam team)
     {
-        // get all active players in team
-        var activePlayers = Utilities.GetPlayers()
-            .Where(pl => pl is { IsValid: true, PlayerPawn.IsValid: true, PlayerPawn.Value.IsValid: true } &&
-                         pl.TeamNum == (byte)team).ToList();
+        var targetDefinition = (ushort)_weaponPrices[item].Item1;
+        var weaponCount = 0;
 
-        // get all weapons in team
-        var weaponCount = activePlayers
-            .Select(player => player.PlayerPawn.Value!.WeaponServices!.MyWeapons) // get all weapons of player
-            .Select(playerWeapons => playerWeapons
-                .Where(weapon => weapon.IsValid && weapon.Value!.IsValid) // filter out invalid weapons
-                .Count(weapon => weapon.Value!.AttributeManager.Item.ItemDefinitionIndex ==
-                                 (ushort)_weaponPrices[item].Item1)) // count weapons of type
-            .Sum(); // sum up all weapons of type
+        foreach (var player in Utilities.GetPlayers())
+        {
+            if (player == null || !player.IsValid || player.TeamNum != (byte)team)
+                continue;
+
+            var pawnHandle = player.PlayerPawn;
+            if (pawnHandle == null || !pawnHandle.IsValid)
+                continue;
+
+            var pawn = pawnHandle.Value;
+            if (pawn == null || !pawn.IsValid)
+                continue;
+
+            var weaponServices = pawn.WeaponServices;
+            if (weaponServices == null)
+                continue;
+
+            var weapons = weaponServices.MyWeapons;
+            if (weapons == null)
+                continue;
+
+            foreach (var weaponHandle in weapons)
+            {
+                if (weaponHandle == null || !weaponHandle.IsValid)
+                    continue;
+
+                var weaponEntity = weaponHandle.Value;
+                if (weaponEntity == null || !weaponEntity.IsValid)
+                    continue;
+
+                var attributeManager = weaponEntity.AttributeManager;
+                if (attributeManager == null)
+                    continue;
+
+                var itemView = attributeManager.Item;
+                if (itemView == null)
+                    continue;
+
+                if (itemView.ItemDefinitionIndex == targetDefinition)
+                    weaponCount++;
+            }
+        }
 
         return weaponCount;
     }
