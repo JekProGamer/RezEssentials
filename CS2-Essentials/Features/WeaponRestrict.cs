@@ -43,6 +43,14 @@ public class WeaponRestrict
         var econItemView = hook.GetParam<CEconItemView>(1);
         var acquireMethod = hook.GetParam<AcquireMethod>(2);
 
+        // Запрещаем только штатную покупку. Подбор с земли и выдача оружия плагинами
+        // не блокируются этим условием.
+        if (acquireMethod is AcquireMethod.Buy or AcquireMethod.BuyWithCtrl)
+        {
+            hook.SetReturn(AcquireResult.NotAllowedForPurchase);
+            return HookResult.Stop;
+        }
+
         var itemDefIndex = econItemView.ItemDefinitionIndex;
         var item = _weaponPrices.FirstOrDefault(kv => (ushort)kv.Value.Item1 == itemDefIndex).Key;
 
