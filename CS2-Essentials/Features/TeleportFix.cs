@@ -60,8 +60,8 @@ public class TeleportFix
             return HookResult.Changed;
         
         // print a warning to all players
-        var feature = isReasonable ? "fake up/down" : player.Pawn.Value!.As<CCSPlayerPawn>().OnGroundLastTick ? "телепорт" : "airstuck";
-        Server.PrintToChatAll($"{ChatUtils.FormatMessage(_plugin.Config.ChatPrefix)} Player {ChatColors.Red}{player.PlayerName}{ChatColors.Default} tried using {ChatColors.Red}{feature}{ChatColors.Default}!");
+        var feature = isReasonable ? "поддельные углы" : player.Pawn.Value!.As<CCSPlayerPawn>().OnGroundLastTick ? "телепорт" : "airstuck";
+        Server.PrintToChatAll($"{ChatUtils.FormatMessage(_plugin.Config.ChatPrefix)} Игрок {ChatColors.Red}{player.PlayerName}{ChatColors.Default} попытался использовать {ChatColors.Red}{feature}{ChatColors.Default}!");
         _teleportBlockWarnings[player.Index] = Server.CurrentTime;
 
         return HookResult.Changed;
