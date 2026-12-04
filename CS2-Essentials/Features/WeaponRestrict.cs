@@ -24,8 +24,8 @@ public class WeaponRestrict
     private readonly Dictionary<uint, float> _lastWeaponRestrictPrint = new();
     public static readonly FakeConVar<int> hvh_restrict_awp = new("hvh_restrict_awp", "Ограничить количество AWP для каждой команды", -1, ConVarFlags.FCVAR_REPLICATED, new RangeValidator<int>(-1, int.MaxValue));
     public static readonly FakeConVar<int> hvh_restrict_scout = new("hvh_restrict_scout", "Ограничить количество Scout для каждой команды", -1, ConVarFlags.FCVAR_REPLICATED, new RangeValidator<int>(-1, int.MaxValue));
-    public static readonly FakeConVar<int> hvh_restrict_auto = new("hvh_restrict_auto", "Restrict autosniper to X per team", -1, ConVarFlags.FCVAR_REPLICATED, new RangeValidator<int>(-1, int.MaxValue));
-    public static readonly FakeConVar<string> hvh_bypass_weapon_restrict_flag = new("hvh_bypass_weapon_restrict_flag", "Permission flag to bypass weapon restrictions", "");
+    public static readonly FakeConVar<int> hvh_restrict_auto = new("hvh_restrict_auto", "Ограничить количество автоснайперов для каждой команды", -1, ConVarFlags.FCVAR_REPLICATED, new RangeValidator<int>(-1, int.MaxValue));
+    public static readonly FakeConVar<string> hvh_bypass_weapon_restrict_flag = new("hvh_bypass_weapon_restrict_flag", "Флаг доступа для обхода ограничений оружия", "");
 
     public WeaponRestrict(Plugin plugin)
     {
