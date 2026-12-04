@@ -18,8 +18,8 @@ public class RapidFire
     private readonly Dictionary<uint, float> _rapidFireBlockWarnings = new();
 
     private readonly Plugin _plugin;
-    public static readonly FakeConVar<int> hvh_restrict_rapidfire = new("hvh_restrict_rapidfire", "Restrict rapid fire", 0, ConVarFlags.FCVAR_REPLICATED, new RangeValidator<int>(0, 4));
-    public static readonly FakeConVar<float> hvh_rapidfire_reflect_scale = new("hvh_rapidfire_reflect_scale", "Reflect scale", 1, ConVarFlags.FCVAR_REPLICATED, new RangeValidator<float>(0, 1));
+    public static readonly FakeConVar<int> hvh_restrict_rapidfire = new("hvh_restrict_rapidfire", "Настройка защиты от Rapid Fire", 0, ConVarFlags.FCVAR_REPLICATED, new RangeValidator<int>(0, 4));
+    public static readonly FakeConVar<float> hvh_rapidfire_reflect_scale = new("hvh_rapidfire_reflect_scale", "Множитель отражаемого урона", 1, ConVarFlags.FCVAR_REPLICATED, new RangeValidator<float>(0, 1));
 
     public RapidFire(Plugin plugin)
     {
@@ -88,7 +88,7 @@ public class RapidFire
         
         // Уведомление о Rapid Fire отправляется только администраторам.
         var adminLogMessage = ChatUtils.FormatMessage(
-            $"[{{Red}}AdminLog {{Gold}}R{{DarkRed}}T{{Default}}] Игрок {{Red}}{eventWeaponFire.Userid.PlayerName}{{Default}} попытался использовать {{Red}}Rapid Fire{{Default}}!");
+            $"[{{Red}}ЛогАдминов {{Gold}}R{{DarkRed}}T{{Default}}] Игрок {{Red}}{eventWeaponFire.Userid.PlayerName}{{Default}} попытался использовать {{Red}}Rapid Fire{{Default}}!");
 
         foreach (var admin in Utilities.GetPlayers())
         {
