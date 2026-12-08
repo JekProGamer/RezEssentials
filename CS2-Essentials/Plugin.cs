@@ -79,6 +79,10 @@ public class Plugin : BasePlugin, IPluginConfig<Cs2EssentialsConfig>
         _serviceProvider = services.BuildServiceProvider();
         
         // register features
+        // Низкоуровневая блокировка исходящих svc_PeerList.
+        if (Config.EnableBlockPeerList)
+            BlockPeerListHook.Install(Logger);
+
         UseWeaponRestrict();
         UseWeaponPurchaseBlocker();
         UseRapidFireRestrict();
@@ -254,6 +258,8 @@ public class Plugin : BasePlugin, IPluginConfig<Cs2EssentialsConfig>
 
     public override void Unload(bool hotReload)
     {
+        BlockPeerListHook.Uninstall(Logger);
+
         if (_serviceProvider is null)
             return;
         
