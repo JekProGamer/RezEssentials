@@ -7,7 +7,6 @@ namespace hvhgg_essentials;
 public partial class Cs2EssentialsConfig : BasePluginConfig
 {
     [JsonPropertyName("PrintWarnings")] public bool PrintWarnings { get; set; } = true;
-    [JsonPropertyName("EnableBlockPeerList")] public bool EnableBlockPeerList { get; set; } = true;
     [JsonPropertyName("RapidFireFixMethod")] public FixMethod RapidFireFixMethod { get; set; } = FixMethod.Ignore;
     [JsonPropertyName("RapidFireReflectScale")] public float RapidFireReflectScale { get; set; } = 1f;
     [JsonPropertyName("AllowedAwpCount")] public int AllowedAwpCount { get; set; } = -1;
