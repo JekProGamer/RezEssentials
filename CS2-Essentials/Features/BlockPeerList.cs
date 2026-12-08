@@ -2,6 +2,7 @@ using System;
 using System.Globalization;
 using System.IO;
 using System.Runtime.InteropServices;
+using System.Text;
 using CounterStrikeSharp.API;
 using CounterStrikeSharp.API.Core;
 using Microsoft.Extensions.Logging;
@@ -54,6 +55,21 @@ public static unsafe class BlockPeerListHook
         var slot = FindSlot((nint*)vtable, function);
         if (slot == null)
         {
+            // Diagnostic only: dump the resolved function and the first vtable entries.
+            // This helps distinguish a stale signature from a changed vtable layout.
+            var entries = new StringBuilder();
+            var table = (nint*)vtable;
+            for (var i = 0; i < MaxVTableSlots; i++)
+            {
+                if (i > 0) entries.Append(' ');
+                entries.Append(i).Append(":0x")
+                    .Append(((nuint)table[i]).ToString("X"));
+            }
+
+            logger.LogError(
+                "[RezTop] BlockPeerList диагностика: module={Module}; SendNetMessage=0x{Function:X}; CNetChanVTable=0x{VTable:X}",
+                module, (nuint)function, (nuint)vtable);
+            logger.LogWarning("[RezTop] BlockPeerList vtable slots 0-127: {Entries}", entries.ToString());
             logger.LogError("[RezTop] BlockPeerList: метод отсутствует в vtable CNetChan; защита не включена");
             return false;
         }
